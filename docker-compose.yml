@@ -1,0 +1,56 @@
+﻿services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: transit
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d transit"]
+      interval: 5s
+      retries: 10
+    networks:
+      - transit-net
+    restart: unless-stopped
+
+  booking-service:
+    build:
+      context: ./services/booking
+      target: runtime
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/transit
+      APP_VERSION: ${APP_VERSION:-local}
+    ports:
+      - "8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - transit-net
+    restart: unless-stopped
+
+  validation-service:
+    build:
+      context: ./services/validation
+      target: runtime
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/transit
+      APP_VERSION: ${APP_VERSION:-local}
+      BOOKING_URL: http://booking-service:8000
+    ports:
+      - "8001:8001"
+    depends_on:
+      booking-service:
+        condition: service_started
+    networks:
+      - transit-net
+    restart: unless-stopped
+
+volumes:
+  pgdata:
+
+networks:
+  transit-net:
+    name: transit-net

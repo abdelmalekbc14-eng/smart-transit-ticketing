@@ -1,0 +1,36 @@
+services:
+  docker:
+    image: docker:27-dind
+    container_name: transit-jenkins-docker
+    privileged: true
+    command: ["dockerd", "--host=unix:///run/dind/docker.sock", "--group=1000"]
+    ports:
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - docker_data:/var/lib/docker
+      - docker_sock:/run/dind
+    networks:
+      - default
+      - k3d
+
+  jenkins:
+    build: .
+    container_name: transit-jenkins
+    network_mode: service:docker
+    depends_on:
+      - docker
+    environment:
+      DOCKER_HOST: unix:///run/dind/docker.sock
+    volumes:
+      - jenkins_home:/var/jenkins_home
+      - docker_sock:/run/dind
+
+networks:
+  k3d:
+    name: k3d-transit
+    external: true
+
+volumes:
+  docker_data:
+  docker_sock:
+  jenkins_home:

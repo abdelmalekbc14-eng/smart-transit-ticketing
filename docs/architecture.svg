@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="620" viewBox="0 0 960 620" font-family="Segoe UI, Arial, sans-serif" font-size="13">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#333"/>
+    </marker>
+  </defs>
+  <rect width="960" height="620" fill="#ffffff"/>
+
+  <text x="20" y="28" font-size="15" font-weight="bold">CI/CD workflow</text>
+  <g stroke="#333" fill="#eef3fb">
+    <rect x="20" y="45" width="145" height="58" rx="6"/>
+    <rect x="200" y="45" width="130" height="58" rx="6"/>
+    <rect x="365" y="45" width="345" height="58" rx="6" fill="#fdf2e3"/>
+    <rect x="745" y="45" width="195" height="58" rx="6"/>
+  </g>
+  <text x="92" y="70" text-anchor="middle" font-weight="bold">GitHub</text>
+  <text x="92" y="88" text-anchor="middle">feature → dev → main</text>
+  <text x="265" y="70" text-anchor="middle" font-weight="bold">Jenkins</text>
+  <text x="265" y="88" text-anchor="middle">poll SCM on main</text>
+  <text x="537" y="70" text-anchor="middle" font-weight="bold">Pipeline</text>
+  <text x="537" y="88" text-anchor="middle">Build → Test → Build images → Tag → Push → Deploy</text>
+  <text x="842" y="70" text-anchor="middle" font-weight="bold">GHCR</text>
+  <text x="842" y="88" text-anchor="middle">images :commit-id, :build-N</text>
+  <g stroke="#333" stroke-width="1.5" marker-end="url(#a)">
+    <line x1="165" y1="74" x2="198" y2="74"/>
+    <line x1="330" y1="74" x2="363" y2="74"/>
+    <line x1="710" y1="74" x2="743" y2="74"/>
+  </g>
+  <path d="M537,103 L537,150" stroke="#333" stroke-width="1.5" marker-end="url(#a)" fill="none"/>
+  <text x="547" y="132">kubectl apply + rollout status</text>
+  <path d="M842,103 L842,150" stroke="#333" stroke-width="1.5" stroke-dasharray="5,4" marker-end="url(#a)" fill="none"/>
+  <text x="852" y="132">image pull</text>
+
+  <rect x="20" y="155" width="920" height="445" rx="8" fill="#f7f7f7" stroke="#666" stroke-dasharray="6,4"/>
+  <text x="36" y="180" font-size="15" font-weight="bold">k3s cluster (k3d) - namespace transit</text>
+
+  <rect x="36" y="235" width="130" height="58" rx="6" fill="#ffffff" stroke="#333"/>
+  <text x="101" y="260" text-anchor="middle" font-weight="bold">Client</text>
+  <text x="101" y="278" text-anchor="middle">Swagger / curl</text>
+
+  <g stroke="#333">
+    <rect x="250" y="210" width="250" height="110" rx="6" fill="#e6f4ea"/>
+    <rect x="250" y="400" width="250" height="110" rx="6" fill="#e6f4ea"/>
+    <rect x="640" y="300" width="270" height="130" rx="6" fill="#e8eaf6"/>
+  </g>
+  <text x="375" y="235" text-anchor="middle" font-weight="bold">booking-service</text>
+  <text x="375" y="255" text-anchor="middle">FastAPI, Deployment</text>
+  <text x="375" y="273" text-anchor="middle">bookings, QR code, POST /tickets/{id}/use</text>
+  <text x="375" y="300" text-anchor="middle">Service NodePort 30080 → 8000</text>
+
+  <text x="375" y="425" text-anchor="middle" font-weight="bold">validation-service</text>
+  <text x="375" y="445" text-anchor="middle">FastAPI, Deployment (scalable)</text>
+  <text x="375" y="463" text-anchor="middle">POST /validate, /stats, /metrics</text>
+  <text x="375" y="490" text-anchor="middle">Service NodePort 30081 → 8001</text>
+
+  <text x="775" y="325" text-anchor="middle" font-weight="bold">PostgreSQL 16</text>
+  <text x="775" y="345" text-anchor="middle">Deployment + Service postgres:5432</text>
+  <text x="775" y="365" text-anchor="middle">tables tickets, validations</text>
+  <text x="775" y="385" text-anchor="middle">PVC postgres-data (1Gi)</text>
+  <text x="775" y="410" text-anchor="middle">Secret transit-db, ConfigMap transit-config</text>
+
+  <g stroke="#333" stroke-width="1.5" fill="none" marker-end="url(#a)">
+    <path d="M166,255 L248,255"/>
+    <path d="M166,275 C210,275 200,450 248,450"/>
+    <path d="M375,398 L375,322"/>
+    <path d="M500,265 C580,265 580,340 638,340"/>
+    <path d="M500,455 C580,455 580,395 638,395"/>
+  </g>
+  <text x="385" y="365">HTTP: use ticket</text>
+  <text x="385" y="381">(BOOKING_URL)</text>
+  <text x="560" y="290">SQL</text>
+  <text x="560" y="440">SQL</text>
+  <text x="172" y="248">book</text>
+  <text x="176" y="340">validate QR</text>
+
+  <text x="36" y="580" fill="#444">Locally the same services run with docker-compose.yml (network transit-net, volume pgdata).</text>
+</svg>

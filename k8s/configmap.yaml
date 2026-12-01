@@ -1,0 +1,8 @@
+﻿apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: transit-config
+  namespace: transit
+data:
+  POSTGRES_DB: transit
+  BOOKING_URL: http://booking-service:8000

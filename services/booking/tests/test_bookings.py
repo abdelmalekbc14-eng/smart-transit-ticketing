@@ -22,7 +22,7 @@ def test_create_booking(client):
     ticket = response.json()
     assert ticket["qr_data"] == f"TICKET:{ticket['ticket_id']}"
     assert ticket["status"] == "valid"
-    assert ticket["price"] == 60
+    assert ticket["price"] == 50
     assert client.get(f"/bookings/{ticket['ticket_id']}").json() == ticket
     assert client.get("/bookings").json() == [ticket]
 

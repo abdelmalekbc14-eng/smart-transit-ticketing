@@ -8,6 +8,6 @@ and the ticket can be validated only once.
 ## Team
 
 - BENAYAD CHERIF Abdelmalek
-- MALKI Amine
+- MALKI Amine — I built the booking service to create, view, and mark tickets as used, added QR code generation, wrote the service tests, created the Postman collection, and demonstrated and fixed a pipeline failure.
 - HAFID Mohamed Houssem
 - KEDAM Houssam

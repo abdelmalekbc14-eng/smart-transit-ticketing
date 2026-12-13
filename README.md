@@ -9,5 +9,5 @@ and the ticket can be validated only once.
 
 - BENAYAD CHERIF Abdelmalek
 - MALKI Amine — I built the booking service to create, view, and mark tickets as used, added QR code generation, wrote the service tests, created the Postman collection, and demonstrated and fixed a pipeline failure.
-- HAFID Mohamed Houssem
+- HAFID Mohamed Houssem - Docker and Docker Compose, Kubernetes manifests, and Prometheus/Grafana monitoring.
 - KEDAM Houssam

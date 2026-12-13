@@ -51,7 +51,14 @@ def test_stats_count_saved_validations(client):
         "accepted": 1,
         "already_used": 1,
         "unknown": 1,
+        "acceptance_rate": 0.33,
     }
+
+
+def test_stats_acceptance_rate_is_zero_without_validations(client):
+    response = client.get("/stats")
+    assert response.status_code == 200
+    assert response.json()["acceptance_rate"] == 0.0
 
 
 def test_metrics_include_validation_counter(client):

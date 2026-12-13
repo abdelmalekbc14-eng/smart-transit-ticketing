@@ -95,6 +95,9 @@ def stats(db: Session = Depends(get_db)):
         accepted=counts.get("accepted", 0),
         already_used=counts.get("already_used", 0),
         unknown=counts.get("unknown", 0),
+        acceptance_rate=round(counts.get("accepted", 0) / sum(counts.values()), 2)
+        if counts
+        else 0.0,
     )
 
 

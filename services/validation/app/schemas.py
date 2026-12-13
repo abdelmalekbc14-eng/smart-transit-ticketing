@@ -23,3 +23,4 @@ class ValidationStats(BaseModel):
     accepted: int
     already_used: int
     unknown: int
+    acceptance_rate: float

@@ -61,3 +61,11 @@ def test_use_unknown_ticket(client):
     response = client.post("/tickets/unknown/use")
     assert response.status_code == 404
     assert response.json() == {"detail": "Ticket not found"}
+
+
+def test_web_interface(client):
+    response = client.get("/")
+    assert response.status_code == 200
+    assert "text/html" in response.headers["content-type"]
+    assert "Smart Transit" in response.text
+    assert client.get("/static/app.js").status_code == 200

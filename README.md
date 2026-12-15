@@ -25,13 +25,15 @@ to GitHub Container Registry and deploys the new version on Kubernetes (k3s).
 - History of the validations and statistics (`/stats`, with the acceptance rate).
 - `/health` on both services returns the deployed version (the commit id).
 - `/metrics` on the validation service for Prometheus.
+- Web interface served by the booking service on `/`: book a ticket, scan it at the gate
+  (camera, QR image or code) and follow the scans on a live board.
 
 | Service | Port | Endpoints |
 |---|---|---|
 | booking-service | 8000 (NodePort 30080 on Kubernetes) | `POST /bookings`, `GET /bookings`, `GET /bookings/{ticket_id}`, `GET /bookings/{ticket_id}/qr`, `POST /tickets/{ticket_id}/use`, `GET /health` |
 | validation-service | 8001 (NodePort 30081 on Kubernetes) | `POST /validate`, `GET /validations`, `GET /stats`, `GET /metrics`, `GET /health` |
 
-The API can be tested with Swagger (`/docs` on each service) or with the Postman collection
+The application can be used with the web interface, Swagger (`/docs` on each service) or the Postman collection
 `docs/postman/smart-transit.postman_collection.json`.
 
 ## Technologies
@@ -119,6 +121,7 @@ docker compose up -d --build
 docker compose ps
 ```
 
+- Web interface: http://localhost:8000/
 - Booking service: http://localhost:8000/docs
 - Validation service: http://localhost:8001/docs
 
@@ -223,6 +226,7 @@ for f in k8s/*.yaml; do sed "s/IMAGE_TAG/$TAG/g" "$f"; echo "---"; done | kubect
 | `booking.yaml` | Deployment + Service NodePort 30080, readiness and liveness probes on `/health`, requests and limits |
 | `validation.yaml` | Deployment + Service NodePort 30081, same probes and limits |
 
+- Web interface: http://localhost:30080/
 - Booking service: http://localhost:30080/docs
 - Validation service: http://localhost:30081/docs
 
@@ -264,7 +268,7 @@ Prometheus: http://localhost:9090, Grafana: http://localhost:3001 (user `admin`)
 | Jenkins | [jenkins-stage-view.png](docs/screenshots/jenkins-stage-view.png), [jenkins-failed-test.png](docs/screenshots/jenkins-failed-test.png), [jenkins-deploy.png](docs/screenshots/jenkins-deploy.png) |
 | Registry | [ghcr-booking-service.png](docs/screenshots/ghcr-booking-service.png) |
 | Kubernetes | [k8s-pods-services.png](docs/screenshots/k8s-pods-services.png), [k8s-scaling.png](docs/screenshots/k8s-scaling.png), [k8s-pod-recovery.png](docs/screenshots/k8s-pod-recovery.png), [k8s-logs.png](docs/screenshots/k8s-logs.png) |
-| Application | [swagger-booking.png](docs/screenshots/swagger-booking.png), [k8s-scenario.png](docs/screenshots/k8s-scenario.png) |
+| Application | [web-booking.png](docs/screenshots/web-booking.png), [web-gate.png](docs/screenshots/web-gate.png), [web-board.png](docs/screenshots/web-board.png), [swagger-booking.png](docs/screenshots/swagger-booking.png), [k8s-scenario.png](docs/screenshots/k8s-scenario.png) |
 | Monitoring | [grafana.png](docs/screenshots/grafana.png) |
 
 ![Jenkins stage view](docs/screenshots/jenkins-stage-view.png)

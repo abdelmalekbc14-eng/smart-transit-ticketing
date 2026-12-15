@@ -66,3 +66,16 @@ def test_metrics_include_validation_counter(client):
     response = client.get("/metrics")
     assert response.status_code == 200
     assert "ticket_validations_total" in response.text
+
+
+def test_cors_allows_the_web_interface(client):
+    response = client.options(
+        "/validate",
+        headers={
+            "Origin": "http://localhost:30080",
+            "Access-Control-Request-Method": "POST",
+            "Access-Control-Request-Headers": "content-type",
+        },
+    )
+    assert response.status_code == 200
+    assert response.headers["access-control-allow-origin"] == "*"

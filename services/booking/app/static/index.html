@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Smart Transit</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230f1b33'/%3E%3Ccircle cx='16' cy='16' r='7' fill='none' stroke='%23fca311' stroke-width='4'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/">
+      <span class="brand-mark"><svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="9"/><path d="M2 16h5M25 16h5"/></svg></span>
+      <span class="brand-text"><strong>Smart Transit</strong><small>QR Ticketing · Line 2</small></span>
+    </a>
+    <nav class="tabs" role="tablist">
+      <button class="tab active" data-view="book" role="tab">
+        <svg viewBox="0 0 24 24"><path d="M3 8a2 2 0 0 0 2-2h14a2 2 0 0 0 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 0-2 2H5a2 2 0 0 0-2-2v-2a2 2 0 0 0 0-4z"/><path d="M15 6v12" stroke-dasharray="2 2"/></svg>
+        Book
+      </button>
+      <button class="tab" data-view="gate" role="tab">
+        <svg viewBox="0 0 24 24"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4z"/><path d="M14 14h2v2h-2zM18 18h2v2h-2zM14 18h2v2h-2zM18 14h2v2h-2z"/></svg>
+        Gate
+      </button>
+      <button class="tab" data-view="board" role="tab">
+        <svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>
+        Live board
+      </button>
+      <span class="tab-ink"></span>
+    </nav>
+    <div class="health">
+      <span class="pill" id="health-booking"><i></i>booking <b>…</b></span>
+      <span class="pill" id="health-validation"><i></i>validation <b>…</b></span>
+    </div>
+  </header>
+
+  <main>
+    <section class="view active" id="view-book">
+      <div class="book-grid">
+        <form class="card booking-form" id="booking-form" autocomplete="off">
+          <p class="eyebrow">Step 1</p>
+          <h1>Where are you going?</h1>
+          <p class="lead">We issue a QR ticket that opens the gate once.</p>
+
+          <label class="field">
+            <span>Passenger</span>
+            <input id="passenger" name="passenger_name" maxlength="100" placeholder="Full name" required>
+          </label>
+
+          <div class="route">
+            <label class="field">
+              <span>From</span>
+              <select id="origin" name="origin"></select>
+            </label>
+            <button type="button" class="swap" id="swap" title="Swap">
+              <svg viewBox="0 0 24 24"><path d="M7 4 3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7"/></svg>
+            </button>
+            <label class="field">
+              <span>To</span>
+              <select id="destination" name="destination"></select>
+            </label>
+          </div>
+
+          <label class="field">
+            <span>Travel date</span>
+            <input id="travel-date" name="travel_date" type="date" required>
+          </label>
+
+          <p class="form-error" id="form-error" hidden></p>
+
+          <button class="btn primary big" id="issue" type="submit">
+            <span>Issue my ticket</span>
+            <svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+          </button>
+        </form>
+
+        <div class="ticket-stage">
+          <div class="printer"><span></span></div>
+          <article class="ticket draft" id="ticket">
+            <div class="ticket-main">
+              <div class="ticket-head">
+                <span class="line-badge">2</span>
+                <span>SMART TRANSIT · BOARDING PASS</span>
+              </div>
+              <div class="ticket-route">
+                <div><b id="t-from-code">ALG</b><small id="t-from">Alger</small></div>
+                <div class="rail"><i></i><svg viewBox="0 0 24 24"><path d="M6 3h12a2 2 0 0 1 2 2v9a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V5a2 2 0 0 1 2-2zM4 11h16M8 21l2-4M16 21l-2-4"/><circle cx="8.5" cy="14" r=".8"/><circle cx="15.5" cy="14" r=".8"/></svg><i></i></div>
+                <div class="right"><b id="t-to-code">ORN</b><small id="t-to">Oran</small></div>
+              </div>
+              <dl class="ticket-meta">
+                <div><dt>Passenger</dt><dd id="t-name">Your name</dd></div>
+                <div><dt>Date</dt><dd id="t-date">—</dd></div>
+                <div><dt>Price</dt><dd id="t-price">—</dd></div>
+                <div><dt>Ticket</dt><dd id="t-id" class="mono">— — — —</dd></div>
+              </dl>
+            </div>
+            <div class="ticket-stub">
+              <span class="stub-title">VALID ONCE</span>
+              <div class="qr-box">
+                <img id="t-qr" alt="Ticket QR code" hidden>
+                <div class="qr-placeholder" id="t-qr-placeholder"></div>
+              </div>
+              <span class="stamp" id="t-stamp">DRAFT</span>
+            </div>
+          </article>
+          <div class="ticket-actions" id="ticket-actions" hidden>
+            <button class="btn primary" id="send-to-gate">
+              <svg viewBox="0 0 24 24"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></svg>
+              Scan at the gate
+            </button>
+            <a class="btn ghost" id="download-qr" download>
+              <svg viewBox="0 0 24 24"><path d="M12 3v12M6 11l6 6 6-6M4 21h16"/></svg>
+              Download QR
+            </a>
+            <button class="btn ghost" id="new-ticket">New ticket</button>
+          </div>
+          <div class="journey">
+            <div><b>1</b><span><strong>Book</strong>Get a QR ticket</span></div>
+            <div><b>2</b><span><strong>Gate</strong>Scan it once</span></div>
+            <div><b>3</b><span><strong>Live board</strong>Follow every scan</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="strip">
+        <div class="strip-head">
+          <h2>Recent tickets</h2>
+          <span class="muted" id="recent-count"></span>
+        </div>
+        <div class="mini-tickets" id="recent-tickets"></div>
+      </div>
+    </section>
+
+    <section class="view" id="view-gate">
+      <div class="gate-grid">
+        <div class="card scanner">
+          <p class="eyebrow">Step 2</p>
+          <h1>Scan the ticket</h1>
+          <div class="segmented" id="scan-modes">
+            <button class="active" data-mode="camera">Camera</button>
+            <button data-mode="image">Image</button>
+            <button data-mode="code">Code</button>
+          </div>
+
+          <div class="scan-pane active" data-pane="camera">
+            <div class="viewfinder" id="viewfinder">
+              <video id="camera" playsinline muted></video>
+              <img id="sim-qr" alt="" hidden>
+              <div class="corners"><i></i><i></i><i></i><i></i></div>
+              <div class="laser"></div>
+              <div class="viewfinder-idle" id="camera-idle">
+                <svg viewBox="0 0 24 24"><path d="M3 8V5a2 2 0 0 1 2-2h3M16 3h3a2 2 0 0 1 2 2v3M21 16v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3"/><circle cx="12" cy="12" r="3"/></svg>
+                <span>Show a QR code to the camera</span>
+              </div>
+            </div>
+            <button class="btn ghost wide" id="camera-toggle">Start camera</button>
+          </div>
+
+          <div class="scan-pane" data-pane="image">
+            <label class="dropzone" id="dropzone">
+              <input type="file" id="qr-file" accept="image/*" hidden>
+              <svg viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>
+              <strong>Drop a QR image here</strong>
+              <span>or click to choose a file</span>
+            </label>
+          </div>
+
+          <div class="scan-pane" data-pane="code">
+            <form class="code-form" id="code-form">
+              <input id="qr-input" class="mono" placeholder="TICKET:…" required>
+              <button class="btn primary" type="submit">Validate</button>
+            </form>
+          </div>
+
+          <div class="quick">
+            <span class="muted">Quick scan</span>
+            <div class="chips" id="quick-tickets"></div>
+          </div>
+        </div>
+
+        <div class="gate" id="gate" data-state="ready">
+          <div class="gate-screen">
+            <div class="gate-icon" id="gate-icon"></div>
+            <div class="gate-title" id="gate-title">READY</div>
+            <div class="gate-sub" id="gate-sub">Scan a ticket to open the gate</div>
+            <div class="gate-ticket" id="gate-ticket" hidden></div>
+          </div>
+          <div class="gate-floor">
+            <span class="door left"></span>
+            <span class="door right"></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="strip">
+        <div class="strip-head">
+          <h2>Last scans</h2>
+          <span class="muted">from validation-service</span>
+        </div>
+        <ul class="scan-log" id="scan-log"></ul>
+      </div>
+    </section>
+
+    <section class="view" id="view-board">
+      <div class="board-head">
+        <div>
+          <p class="eyebrow">Step 3</p>
+          <h1>Live board</h1>
+        </div>
+        <span class="live"><i></i>Updated <b id="board-updated">—</b></span>
+      </div>
+      <div class="kpis">
+        <div class="kpi"><span>Scans</span><b id="k-total">0</b></div>
+        <div class="kpi ok"><span>Accepted</span><b id="k-accepted">0</b></div>
+        <div class="kpi ko"><span>Already used</span><b id="k-used">0</b></div>
+        <div class="kpi unk"><span>Unknown</span><b id="k-unknown">0</b></div>
+      </div>
+      <div class="board-grid">
+        <div class="card donut-card">
+          <h2>Acceptance rate</h2>
+          <svg class="donut" viewBox="0 0 120 120" id="donut">
+            <circle class="track" cx="60" cy="60" r="48"/>
+          </svg>
+          <div class="donut-label"><b id="rate">0%</b><span>accepted</span></div>
+          <ul class="legend">
+            <li class="ok">Accepted</li>
+            <li class="ko">Already used</li>
+            <li class="unk">Unknown</li>
+          </ul>
+        </div>
+        <div class="card table-card">
+          <h2>Validations</h2>
+          <table>
+            <thead><tr><th>Time</th><th>Result</th><th>Ticket</th></tr></thead>
+            <tbody id="validations-body"></tbody>
+          </table>
+        </div>
+        <div class="card table-card">
+          <h2>Tickets</h2>
+          <table>
+            <thead><tr><th>Passenger</th><th>Route</th><th>Status</th></tr></thead>
+            <tbody id="tickets-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <span>booking-service · validation-service · PostgreSQL · Kubernetes</span>
+    <span><a href="/docs" target="_blank">Booking API</a> · <a id="validation-docs" target="_blank">Validation API</a></span>
+  </footer>
+
+  <div class="toast" id="toast" hidden></div>
+
+  <script src="/static/vendor/jsQR.js"></script>
+  <script src="/static/app.js"></script>
+</body>
+</html>

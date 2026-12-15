@@ -3,10 +3,13 @@ import os
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 from io import BytesIO
+from pathlib import Path
 from typing import Annotated
 
 import qrcode
 from fastapi import Depends, FastAPI, HTTPException, Response
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 from sqlalchemy import select, update
 from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session
@@ -17,6 +20,7 @@ from .schemas import BookingCreate, BookingResponse, TicketUseResponse
 
 APP_VERSION = os.getenv("APP_VERSION", "dev")
 TICKET_PRICE = float(os.getenv("TICKET_PRICE", "50"))
+STATIC_DIR = Path(__file__).parent / "static"
 DatabaseSession = Annotated[Session, Depends(get_session)]
 
 
@@ -34,6 +38,7 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(lifespan=lifespan)
+app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
 
 
 def get_ticket(ticket_id: str, session: Session) -> Ticket:
@@ -59,6 +64,11 @@ def booking_response(ticket: Ticket) -> BookingResponse:
         qr_data=ticket_qr_data(ticket.id),
         created_at=ticket.created_at,
     )
+
+
+@app.get("/", include_in_schema=False)
+def web_interface():
+    return FileResponse(STATIC_DIR / "index.html")
 
 
 @app.get("/health")

@@ -9,9 +9,29 @@ The application is kept simple on purpose. The main part of the project is the D
 a merge on `main` starts a Jenkins pipeline that tests the code, builds the Docker images, pushes them
 to GitHub Container Registry and deploys the new version on Kubernetes (k3s).
 
+## View the web interface
+
+**Preview without installing anything.** Select a screenshot to see it at full size.
+The three views also appear on page 2 of the submitted PDF report.
+
+| 1. Book | 2. Gate | 3. Live board |
+| --- | --- | --- |
+| [![Issued ticket and QR code](docs/screenshots/web-booking.png)](docs/screenshots/web-booking.png) | [![Gate accepting a valid ticket](docs/screenshots/web-gate.png)](docs/screenshots/web-gate.png) | [![Scan results, recent tickets and acceptance rate](docs/screenshots/web-board.png)](docs/screenshots/web-board.png) |
+
+**Try it on your computer.** Smart Transit runs locally. The screenshots above are available on GitHub
+even when the team's laptop is off. For an interactive session, follow the [Docker Compose instructions](#docker-compose)
+and open [http://localhost:8000/](http://localhost:8000/) on the computer running Docker.
+The [Kubernetes deployment](#kubernetes) used during the defense serves the same interface at
+[http://localhost:30080/](http://localhost:30080/) on the cluster host. There is no public application server.
+
+1. In **Book**, enter a fictional passenger name, choose two different cities and a travel date, then select **Issue my ticket**.
+2. Select **Scan at the gate**. The browser reads the ticket's QR image without a camera. The gate displays **ACCEPTED**.
+3. In **Gate → Quick scan**, select the same ticket again to see **ALREADY USED**. Select **Fake QR code** to see **UNKNOWN**.
+4. Open **Live board** to check the latest scans and the totals for each outcome.
+
 ## Team and responsibilities
 
-- BENAYAD CHERIF Abdelmalek - Jenkins pipeline (Jenkinsfile), Jenkins and k3d setup, GHCR registry, review and merge of the pull requests, README and report.
+- BENAYAD CHERIF Abdelmalek - Jenkins pipeline (Jenkinsfile), Jenkins and k3d setup, GHCR registry, review and merge of the pull requests, web interface, README and report.
 - MALKI Amine — I built the booking service to create, view, and mark tickets as used, added QR code generation, wrote the service tests, created the Postman collection, and demonstrated and fixed a pipeline failure.
 - HAFID Mohamed Houssem - Docker and Docker Compose, Kubernetes manifests, and Prometheus/Grafana monitoring.
 - KEDAM Houssam — I built the validation service to check QR tickets, store validations, and report acceptance statistics, added database backup and restore scripts, and wrote its tests.
@@ -115,11 +135,19 @@ python -m venv .venv
 
 ## Docker Compose
 
-```
-cp .env.example .env              # then change POSTGRES_PASSWORD
+Start Docker Desktop. From the repository root (the directory containing `docker-compose.yml`),
+create a copy of `.env.example` named `.env` on the first run. If you already have a `.env`, keep it.
+In a new copy, replace `change-me` with a long random alphanumeric password for `POSTGRES_PASSWORD`.
+Keep this file private. The following commands start PostgreSQL and both APIs. Jenkins and Kubernetes
+are unnecessary for this local trial.
+
+```sh
 docker compose up -d --build
 docker compose ps
 ```
+
+Wait for PostgreSQL to be healthy and both APIs to be running. Open the web interface below and
+follow the [four steps above](#view-the-web-interface). To pause the demo and keep its data, run `docker compose stop`.
 
 - Web interface: http://localhost:8000/
 - Booking service: http://localhost:8000/docs
@@ -178,6 +206,7 @@ What we tested:
   skipped and Kubernetes kept the previous version `df064bf`.
 - Build #6: test fixed. All stages passed and version `891652b` was deployed.
 - Build #7: new field `acceptance_rate` in `/stats`. Version `36c6703` was deployed without any manual command.
+- Build #10: after PR #21, all 18 tests passed and version `3bade6c` deployed the web interface.
 
 ## Docker images
 
@@ -186,10 +215,11 @@ The images are public on GHCR:
 - https://github.com/users/abdelmalekbc14-eng/packages/container/package/booking-service
 - https://github.com/users/abdelmalekbc14-eng/packages/container/package/validation-service
 
-Each image has two tags: the commit id (`20ef044`) and the build number (`build-8`). We don't use `latest`.
+For the version shown in the report, both images have the commit tag `3bade6c` and the Jenkins tag `build-10`.
 
 ```
-docker pull ghcr.io/abdelmalekbc14-eng/booking-service:20ef044
+docker pull ghcr.io/abdelmalekbc14-eng/booking-service:3bade6c
+docker pull ghcr.io/abdelmalekbc14-eng/validation-service:3bade6c
 ```
 
 The runtime images are based on `python:3.12-slim` and run with a non-root user.
@@ -213,7 +243,7 @@ kubectl apply -f infra/k8s/jenkins-rbac.yaml
 After that, Jenkins deploys the application. To deploy a version by hand:
 
 ```
-TAG=20ef044
+TAG=3bade6c
 for f in k8s/*.yaml; do sed "s/IMAGE_TAG/$TAG/g" "$f"; echo "---"; done | kubectl apply -f -
 ```
 
@@ -266,7 +296,7 @@ Prometheus: http://localhost:9090, Grafana: http://localhost:3001 (user `admin`)
 | Pull requests | [github-pull-requests.png](docs/screenshots/github-pull-requests.png) |
 | Docker Compose | [compose-up.png](docs/screenshots/compose-up.png), [compose-scenario.png](docs/screenshots/compose-scenario.png) |
 | Jenkins | [jenkins-stage-view.png](docs/screenshots/jenkins-stage-view.png), [jenkins-failed-test.png](docs/screenshots/jenkins-failed-test.png), [jenkins-deploy.png](docs/screenshots/jenkins-deploy.png) |
-| Registry | [ghcr-booking-service.png](docs/screenshots/ghcr-booking-service.png) |
+| Registry | [Booking image](docs/screenshots/ghcr-booking-service.png), [Validation image](docs/screenshots/ghcr-validation-service.png) |
 | Kubernetes | [k8s-pods-services.png](docs/screenshots/k8s-pods-services.png), [k8s-scaling.png](docs/screenshots/k8s-scaling.png), [k8s-pod-recovery.png](docs/screenshots/k8s-pod-recovery.png), [k8s-logs.png](docs/screenshots/k8s-logs.png) |
 | Application | [web-booking.png](docs/screenshots/web-booking.png), [web-gate.png](docs/screenshots/web-gate.png), [web-board.png](docs/screenshots/web-board.png), [swagger-booking.png](docs/screenshots/swagger-booking.png), [k8s-scenario.png](docs/screenshots/k8s-scenario.png) |
 | Monitoring | [grafana.png](docs/screenshots/grafana.png) |

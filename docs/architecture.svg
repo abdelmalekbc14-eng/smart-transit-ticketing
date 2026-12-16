@@ -35,8 +35,8 @@
   <text x="36" y="180" font-size="15" font-weight="bold">k3s cluster (k3d) - namespace transit</text>
 
   <rect x="36" y="235" width="130" height="58" rx="6" fill="#ffffff" stroke="#333"/>
-  <text x="101" y="260" text-anchor="middle" font-weight="bold">Client</text>
-  <text x="101" y="278" text-anchor="middle">Swagger / curl</text>
+  <text x="101" y="260" text-anchor="middle" font-weight="bold">Web interface</text>
+  <text x="101" y="278" text-anchor="middle">or Swagger / curl</text>
 
   <g stroke="#333">
     <rect x="250" y="210" width="250" height="110" rx="6" fill="#e6f4ea"/>

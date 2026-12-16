@@ -9,9 +9,25 @@ The application is kept simple on purpose. The main part of the project is the D
 a merge on `main` starts a Jenkins pipeline that tests the code, builds the Docker images, pushes them
 to GitHub Container Registry and deploys the new version on Kubernetes (k3s).
 
+## Web interface
+
+The booking service also serves a web interface on `/`. Click a screenshot to enlarge it.
+
+| 1. Book | 2. Gate | 3. Live board |
+| --- | --- | --- |
+| [![Issued ticket and QR code](docs/screenshots/web-booking.png)](docs/screenshots/web-booking.png) | [![Gate accepting a valid ticket](docs/screenshots/web-gate.png)](docs/screenshots/web-gate.png) | [![Scan results, recent tickets and acceptance rate](docs/screenshots/web-board.png)](docs/screenshots/web-board.png) |
+
+The application runs on our laptop, there is no public server. To try it, start it with
+[Docker Compose](#docker-compose) and open http://localhost:8000/ (http://localhost:30080/ on the Kubernetes cluster).
+
+1. **Book**: enter a passenger name, two different cities and a date, then click **Issue my ticket**.
+2. Click **Scan at the gate**. The browser reads the QR code of the ticket and the gate shows **ACCEPTED**.
+3. In **Quick scan**, scan the same ticket again: **ALREADY USED**. **Fake QR code** gives **UNKNOWN**.
+4. **Live board** shows the last scans and the totals for each result.
+
 ## Team and responsibilities
 
-- BENAYAD CHERIF Abdelmalek - Jenkins pipeline (Jenkinsfile), Jenkins and k3d setup, GHCR registry, review and merge of the pull requests, README and report.
+- BENAYAD CHERIF Abdelmalek - Jenkins pipeline (Jenkinsfile), Jenkins and k3d setup, GHCR registry, review and merge of the pull requests, web interface, README and report.
 - MALKI Amine — I built the booking service to create, view, and mark tickets as used, added QR code generation, wrote the service tests, created the Postman collection, and demonstrated and fixed a pipeline failure.
 - HAFID Mohamed Houssem - Docker and Docker Compose, Kubernetes manifests, and Prometheus/Grafana monitoring.
 - KEDAM Houssam — I built the validation service to check QR tickets, store validations, and report acceptance statistics, added database backup and restore scripts, and wrote its tests.
@@ -30,7 +46,7 @@ to GitHub Container Registry and deploys the new version on Kubernetes (k3s).
 
 | Service | Port | Endpoints |
 |---|---|---|
-| booking-service | 8000 (NodePort 30080 on Kubernetes) | `POST /bookings`, `GET /bookings`, `GET /bookings/{ticket_id}`, `GET /bookings/{ticket_id}/qr`, `POST /tickets/{ticket_id}/use`, `GET /health` |
+| booking-service | 8000 (NodePort 30080 on Kubernetes) | `GET /` (web interface), `POST /bookings`, `GET /bookings`, `GET /bookings/{ticket_id}`, `GET /bookings/{ticket_id}/qr`, `POST /tickets/{ticket_id}/use`, `GET /health` |
 | validation-service | 8001 (NodePort 30081 on Kubernetes) | `POST /validate`, `GET /validations`, `GET /stats`, `GET /metrics`, `GET /health` |
 
 The application can be used with the web interface, Swagger (`/docs` on each service) or the Postman collection
@@ -42,7 +58,7 @@ The application can be used with the web interface, Swagger (`/docs` on each ser
 |---|---|
 | Services | Python 3.12, FastAPI, SQLAlchemy 2, psycopg 3, qrcode, httpx |
 | Database | PostgreSQL 16 (official image `postgres:16-alpine`) |
-| Tests | pytest, FastAPI TestClient, SQLite in memory, `httpx.MockTransport` to fake the booking service |
+| Tests | pytest, FastAPI TestClient, SQLite (temporary file), `httpx.MockTransport` to fake the booking service |
 | Containers | Docker (multi-stage Dockerfiles), Docker Compose |
 | CI/CD | Jenkins (in Docker, with its own Docker engine `docker:dind`), Jenkinsfile |
 | Registry | GitHub Container Registry (GHCR) |
@@ -115,11 +131,17 @@ python -m venv .venv
 
 ## Docker Compose
 
+Only Docker Desktop is needed (no Jenkins, no Kubernetes). From the root of the repository:
+
 ```
-cp .env.example .env              # then change POSTGRES_PASSWORD
+cp .env.example .env              # on Windows: copy .env.example .env
+                                  # then change POSTGRES_PASSWORD (the file .env is not in Git)
 docker compose up -d --build
 docker compose ps
 ```
+
+When PostgreSQL is healthy and the two services are running, open the web interface and follow the
+[four steps above](#web-interface). `docker compose stop` pauses the demo and keeps the data.
 
 - Web interface: http://localhost:8000/
 - Booking service: http://localhost:8000/docs
@@ -178,6 +200,7 @@ What we tested:
   skipped and Kubernetes kept the previous version `df064bf`.
 - Build #6: test fixed. All stages passed and version `891652b` was deployed.
 - Build #7: new field `acceptance_rate` in `/stats`. Version `36c6703` was deployed without any manual command.
+- Build #10: after PR #21, all 18 tests passed and version `3bade6c` deployed the web interface.
 
 ## Docker images
 
@@ -186,10 +209,12 @@ The images are public on GHCR:
 - https://github.com/users/abdelmalekbc14-eng/packages/container/package/booking-service
 - https://github.com/users/abdelmalekbc14-eng/packages/container/package/validation-service
 
-Each image has two tags: the commit id (`20ef044`) and the build number (`build-8`). We don't use `latest`.
+Each image has two tags: the commit id and the build number (`build-<n>`). We don't use `latest`.
+The version shown in the report is `3bade6c` (`build-10`):
 
 ```
-docker pull ghcr.io/abdelmalekbc14-eng/booking-service:20ef044
+docker pull ghcr.io/abdelmalekbc14-eng/booking-service:3bade6c
+docker pull ghcr.io/abdelmalekbc14-eng/validation-service:3bade6c
 ```
 
 The runtime images are based on `python:3.12-slim` and run with a non-root user.
@@ -213,7 +238,7 @@ kubectl apply -f infra/k8s/jenkins-rbac.yaml
 After that, Jenkins deploys the application. To deploy a version by hand:
 
 ```
-TAG=20ef044
+TAG=3bade6c
 for f in k8s/*.yaml; do sed "s/IMAGE_TAG/$TAG/g" "$f"; echo "---"; done | kubectl apply -f -
 ```
 
@@ -246,8 +271,10 @@ PostgreSQL stays at 1 replica because it is stateful and uses one volume.
 ### Monitoring (bonus)
 
 Prometheus reads `/metrics` of the validation service every 15 seconds (counter `ticket_validations_total`
-by result) and has an alert rule if the service can't be scraped for 1 minute.
-Grafana uses Prometheus as data source and has the dashboard "Smart Transit Ticketing".
+by result). It has two alert rules: `ValidationServiceDown` if the service can't be scraped for 1 minute,
+and `TooManyRejectedTickets` if more than 5 tickets are rejected in 5 minutes.
+Grafana uses Prometheus as data source and has the dashboard "Smart Transit Ticketing". Both are loaded
+from ConfigMaps when Grafana starts.
 
 ```
 kubectl apply -f k8s/monitoring/namespace.yaml
@@ -259,6 +286,15 @@ kubectl -n monitoring port-forward svc/grafana 3001:3000
 
 Prometheus: http://localhost:9090, Grafana: http://localhost:3001 (user `admin`).
 
+## Bonus features
+
+- Monitoring with Prometheus and Grafana: metrics, two alert rules and a dashboard (see [Monitoring](#monitoring-bonus)).
+- Advanced tests: in the validation tests the booking service is replaced by `httpx.MockTransport`. The error cases
+  (booking service down, wrong QR format, ticket used twice), the Prometheus counter and CORS are tested.
+  After each deployment, Jenkins checks that `/health` returns the new commit.
+- Web interface that reads the QR code in the browser (camera, image or code).
+- Postman collection, backup and restore scripts, and a Jenkins account limited to the `transit` namespace.
+
 ## Screenshots
 
 | | |
@@ -266,9 +302,9 @@ Prometheus: http://localhost:9090, Grafana: http://localhost:3001 (user `admin`)
 | Pull requests | [github-pull-requests.png](docs/screenshots/github-pull-requests.png) |
 | Docker Compose | [compose-up.png](docs/screenshots/compose-up.png), [compose-scenario.png](docs/screenshots/compose-scenario.png) |
 | Jenkins | [jenkins-stage-view.png](docs/screenshots/jenkins-stage-view.png), [jenkins-failed-test.png](docs/screenshots/jenkins-failed-test.png), [jenkins-deploy.png](docs/screenshots/jenkins-deploy.png) |
-| Registry | [ghcr-booking-service.png](docs/screenshots/ghcr-booking-service.png) |
+| Registry | [ghcr-booking-service.png](docs/screenshots/ghcr-booking-service.png), [ghcr-validation-service.png](docs/screenshots/ghcr-validation-service.png) |
 | Kubernetes | [k8s-pods-services.png](docs/screenshots/k8s-pods-services.png), [k8s-scaling.png](docs/screenshots/k8s-scaling.png), [k8s-pod-recovery.png](docs/screenshots/k8s-pod-recovery.png), [k8s-logs.png](docs/screenshots/k8s-logs.png) |
 | Application | [web-booking.png](docs/screenshots/web-booking.png), [web-gate.png](docs/screenshots/web-gate.png), [web-board.png](docs/screenshots/web-board.png), [swagger-booking.png](docs/screenshots/swagger-booking.png), [k8s-scenario.png](docs/screenshots/k8s-scenario.png) |
-| Monitoring | [grafana.png](docs/screenshots/grafana.png) |
+| Monitoring | [grafana.png](docs/screenshots/grafana.png), [prometheus-alerts.png](docs/screenshots/prometheus-alerts.png) |
 
 ![Jenkins stage view](docs/screenshots/jenkins-stage-view.png)
